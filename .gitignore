@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.local
+coverage
+.turbo
+.DS_Store
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+playwright-report
+test-results
