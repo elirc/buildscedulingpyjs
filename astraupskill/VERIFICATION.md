@@ -1,21 +1,22 @@
 # Verification record
 
-Executed from the staged project directory:
+## Original change (2026-09-22)
+
+The completion fix was checked with:
 
 ```text
 node --experimental-vm-modules --test tests/runtime-appointment-complete.test.mjs
 ```
 
-Final reviewed result: five tests passed and zero failed. The success test executed the real `appointmentsService.complete`, asserted id and read-status in the update predicate, verified `COMPLETED` and one activity plus one audit. The stale test forced P2025 and verified `APPOINTMENT_STATUS_CHANGED` status 409 with zero activity/audit writes. The real invalid-transition cases stopped cancelled and already-completed records before a transaction; the missing-record case returned the actual 404 error. The unrelated-error test preserved the database failure and produced no side effects.
+Result: 5 tests, 5 passed, 0 failed, 0 skipped. The command, timestamps, exit code, and limits are recorded in [`evidence/results.json`](evidence/results.json) and [`evidence/results-crud-b02.json`](evidence/results-crud-b02.json). The `cwd` and `project` fields in those files point at the staging folder on the machine that produced them; they are a historical record, not paths you need. The captured console log they mention (`crud-b02-astra-runtime.log`) was not committed to this repo.
 
-The project-local loader is [`tests/helpers-load-typescript.mjs`](../tests/helpers-load-typescript.mjs); the exact original service is [`snapshots/backend-appointments-service.ts.before`](snapshots/backend-appointments-service.ts.before). The real service, state-machine policy, AppError and audit helper execute. Explicit contracts replace Prisma, the repository and unused infrastructure modules, and a controlled Date supplies the completion instant. Vitest, Express, live Prisma, transaction isolation, external notifications, full typecheck, and deployed schema behavior were not exercised.
+What the five cases execute: the real `appointmentsService.complete`, `assertValidAppointmentTransition`, `AppError`, and `createAuditEvent`, with Prisma, the repository, timezone/date helpers, notifications, and recurrence replaced by stubs, and `Date` fixed. What they do not execute: Vitest, Express routing and error middleware, a live Prisma client, Postgres isolation or rollback, BullMQ, or a typecheck.
 
-This evidence covers completion’s read-to-write status boundary only. It does not establish that cancellation, rescheduling, recurring appointments, or booking conflict checks have equivalent guards. The handoff records the command, numeric count, source links, snapshot, and limits for Astra review.
+## Documentation refresh (2026-10-06)
 
-The project-local evidence file mirrors the JSON result used by the batch check, while the snapshot remains the exact pre-change service bytes. A reviewer can therefore reproduce the five cases without installing the full dependency graph, then decide whether a live integration test is needed for extended unique support and transaction rollback semantics.
+Re-ran on Node 22.16.0 from a fresh clone, no `npm install`:
 
-The check result uses a numeric `executedTests` value of five and records the exact command. This prevents a documentation expectation from being mistaken for executed evidence. The staged specification also names the unchanged appointment methods that were intentionally outside scope.
-
-## Astra execution evidence
-
-The captured focused production-source suite executed 5 tests: all passed, zero failed and zero skipped. Read the [captured output](evidence/crud-b02-astra-runtime.log) and [exact command and limits](evidence/results.json). Earlier check records remain preserved in the workspace.
+- `tests/runtime-appointment-complete.test.mjs` → `# pass 5`, `# fail 0`.
+- Every test in [05-PRACTICE.md](05-PRACTICE.md) was extracted verbatim into a scratch copy of the repo and run against the unmodified source: Exercise 2 passes (2/2); Exercise 3 fails 1 of 2 (`actual: 500`); Exercise 4 fails (`actual: 'CANCELLED'`); Exercise 5 fails 2 of 2; Exercise 6 passes with `[ 'fulfilled', 'fulfilled' ] committed rows: 2`.
+- The fixes in [06-SOLUTIONS-AND-REVIEW.md](06-SOLUTIONS-AND-REVIEW.md) for Exercises 3, 4 and 5 were then applied together to that scratch copy: all practice tests pass and the completion suite still reports `# pass 5`. No source file in this repo was changed by the refresh.
+- Vitest case count (7) was counted from the four `*.test.ts` files; Vitest itself was not run.
